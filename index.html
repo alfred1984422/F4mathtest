@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>數學具身學習：對數與反函數 (教科書版)</title>
+    
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            },
+            startup: {
+                ready: () => {
+                    MathJax.startup.defaultReady();
+                    // MathJax 準備好後，啟動我們的初始化函數
+                    initApp();
+                }
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #50e3c2;
+            --accent: #9b59b6; /* 紫色用於反函數 */
+            --bg: #f5f7fa;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --wrong: #ff6b6b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+
+        .container {
+            max-width: 850px;
+            width: 100%;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+            min-height: 600px;
+        }
+
+        /* 選單區域 */
+        .menu {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 15px;
+        }
+
+        .level-btn {
+            padding: 8px 16px;
+            border: 2px solid #ddd;
+            background: transparent;
+            color: #666;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .level-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .level-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(74, 144, 226, 0.3);
+        }
+        
+        .level-btn[data-type="inv"].active {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        /* 題目區域 */
+        .problem-area {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #eef2f7;
+            border-radius: 15px;
+        }
+
+        .problem-title {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .main-equation {
+            font-size: 1.6em;
+            font-weight: bold;
+        }
+
+        .domain-info {
+            font-size: 0.9em;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* 解題牆 (Solution Wall) */
+        .solution-wall {
+            min-height: 100px;
+            border-left: 4px solid var(--secondary);
+            padding: 10px 20px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .step-block {
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 12px 18px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            opacity: 0;
+            transform: translateX(-20px);
+            animation: slideIn 0.5s forwards;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .step-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .step-block.final {
+            background: #fdf2ff; 
+            border-color: var(--accent);
+            font-weight: bold;
+        }
+        
+        .step-block.final.log-type {
+            background: #e8fcfc;
+            border-color: var(--secondary);
+        }
+
+        .step-icon {
+            color: var(--secondary);
+            font-size: 1.2em;
+        }
+
+        .step-note {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            background: #f0f0f0;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* 選項區域 */
+        .interaction-area {
+            text-align: center;
+        }
+
+        .prompt-text {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            color: var(--primary);
+            font-weight: bold;
+        }
+        
+        .prompt-text.inv-mode {
+            color: var(--accent);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .option-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            padding: 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 60px;
+        }
+
+        .option-card:hover {
+            border-color: var(--primary);
+            background: #f0f7ff;
+            transform: scale(1.02);
+        }
+
+        .option-card.wrong {
+            border-color: var(--wrong);
+            animation: shake 0.4s;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        .success-msg {
+            color: var(--secondary);
+            font-size: 1.5em;
+            text-align: center;
+            display: none;
+            margin-top: 20px;
+            animation: popIn 0.5s;
+        }
+        
+        .success-msg.inv {
+            color: var(--accent);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* Loading 狀態 */
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.2em;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>數學觀念構建實驗室</h1>
+        <p>選擇關卡，透過正確步驟解出題目。</p>
+    </header>
+
+    <div class="container">
+        <div id="loading">載入數學引擎中...</div>
+
+        <div class="menu" id="menu" style="display:none;">
+            <button class="level-btn active" onclick="loadLevel(0)">1. 根式對數</button>
+            <button class="level-btn" onclick="loadLevel(1)">2. 混合加減</button>
+            <button class="level-btn" onclick="loadLevel(2)">3. 多步換底</button>
+            <button class="level-btn" data-type="inv" onclick="loadLevel(3)">4. 反函數 (線性)</button>
+            <button class="level-btn" data-type="inv" onclick="loadLevel(4)">5. 反函數 (根式)</button>
+        </div>
+
+        <div id="game-content" style="display:none;">
+            <div class="problem-area">
+                <div class="problem-title" id="p-title">題目類型</div>
+                <div class="main-equation" id="p-eq">$$ \dots $$</div>
+                <div class="domain-info" id="p-domain"></div>
+            </div>
+
+            <div class="solution-wall" id="solution-wall">
+                </div>
+
+            <div class="interaction-area" id="interaction-area">
+                <div class="prompt-text" id="prompt-text">下一步該做什麼？</div>
+                <div class="options-grid" id="options-grid">
+                    </div>
+            </div>
+            
+            <div class="success-msg" id="success-msg">🎉 恭喜！解題完成！ 🎉</div>
+        </div>
+    </div>
+
+    <script>
+        // 題目數據庫
+        const levels = [
+            // 1. 根式型
+            {
+                type: "log",
+                title: "1. 根式型（對數 + 根式化簡）",
+                equation: "\\log_4 \\sqrt[4]{16}",
+                steps: [
+                    {
+                        prompt: "第一步：我們要處理內部的根式。請問 \\(\\sqrt[4]{16}\\) 可以化簡為多少？",
+                        options: [
+                            { tex: "16^4", correct: false, msg: "這是4次方，不是開4次方根喔。" },
+                            { tex: "\\sqrt[4]{4^2} = 4^{\\frac{2}{4}} = 4^{\\frac{1}{2}}", correct: true, feedback: "很好！將 16 換成 \\(4^2\\)，再利用分數指數律。" },
+                            { tex: "4", correct: false, msg: "不對，\\(4^4 = 256\\)，不是 16。" }
+                        ]
+                    },
+                    {
+                        prompt: "現在原式變成了 \\(\\log_4 4^{\\frac{1}{2}}\\)，下一步的結果是？",
+                        options: [
+                            { tex: "4", correct: false, msg: "記得對數性質：\\(\\log_a a^x = x\\)。" },
+                            { tex: "\\frac{1}{2}", correct: true, feedback: "正確！直接取出指數。", isFinal: true },
+                            { tex: "2", correct: false, msg: "不是 2，請看指數是多少。" }
+                        ]
+                    }
+                ]
+            },
+            // 2. 混合加減型
+            {
+                type: "log",
+                title: "2. 混合加減型（對數運算律）",
+                equation: "\\lg 20 + \\lg 5 - \\lg \\frac{1}{2}",
+                steps: [
+                    {
+                        prompt: "觀察前兩項：\\(\\lg 20 + \\lg 5\\)。根據對數加法運算律，這等於？",
+                        options: [
+                            { tex: "\\lg(20+5) = \\lg 25", correct: false, msg: "對數相加等於真數相乘，不是相加喔！" },
+                            { tex: "\\lg(20 \\times 5) = \\lg 100", correct: true, feedback: "沒錯！\\(\\lg x + \\lg y = \\lg(xy)\\)。" }
+                        ]
+                    },
+                    {
+                        prompt: "現在式子變成 \\(\\lg 100 - \\lg \\frac{1}{2}\\)。處理減法，這等於？",
+                        options: [
+                            { tex: "\\lg(100 - \\frac{1}{2})", correct: false, msg: "對數相減不等於真數相減。" },
+                            { tex: "\\lg(\\frac{100}{1/2}) = \\lg 200", correct: true, feedback: "正確！對數相減等於真數相除，除以分數等於乘上倒數。" }
+                        ]
+                    },
+                    {
+                        prompt: "最後，將 \\(\\lg 200\\) 拆解為最簡形式 \\(\\lg(100 \\times 2)\\)...",
+                        options: [
+                            { tex: "20", correct: false, msg: "再想一下，\\(\\lg 100 = 2\\)，但還有 \\(\\lg 2\\)。" },
+                            { tex: "2 + \\lg 2", correct: true, feedback: "完美！因為 \\(\\lg 100 + \\lg 2 = 2 + \\lg 2\\)。", isFinal: true }
+                        ]
+                    }
+                ]
+            },
+            // 3. 多步換底型
+            {
+                type: "log",
+                title: "3. 多步換底型（連乘 + 換底）",
+                equation: "\\log_3 8 \\times \\log_2 9 \\times \\log_9 27",
+                steps: [
+                    {
+                        prompt: "將 \\(\\log_3 8\\) 化為最簡指數形式。",
+                        options: [
+                            { tex: "\\log_3 2^3 = 3\\log_3 2", correct: true, feedback: "提出指數 3。" },
+                            { tex: "\\log_3 4^2", correct: false, msg: "8 不是 4 的平方喔。" }
+                        ]
+                    },
+                    {
+                        prompt: "處理第二項：\\(\\log_2 9\\)。",
+                        options: [
+                            { tex: "\\log_2 3^2 = 2\\log_2 3", correct: true, feedback: "正確，提出指數 2。" },
+                            { tex: "\\log_3 2", correct: false, msg: "底數與真數不能直接交換。" }
+                        ]
+                    },
+                    {
+                        prompt: "第三項：\\(\\log_9 27\\)。利用換底或指數性質化簡。",
+                        options: [
+                            { tex: "3", correct: false, msg: "\\(9^3 = 729\\)。" },
+                            { tex: "\\log_{3^2} 3^3 = \\frac{3}{2}\\log_3 3 = \\frac{3}{2}", correct: true, feedback: "高手！利用 \\(\\log_{a^n} b^m = \\frac{m}{n} \\log_a b\\)。" }
+                        ]
+                    },
+                    {
+                        prompt: "相乘：\\((3\\log_3 2) \\times (2\\log_2 3) \\times \\frac{3}{2}\\)。已知 \\(\\log_3 2 \\cdot \\log_2 3 = 1\\)。",
+                        options: [
+                            { tex: "6", correct: false, msg: "計算一下係數：\\(3 \\times 2 \\times 1.5\\)。" },
+                            { tex: "9", correct: true, feedback: "完全正確！\\(3 \\times 2 \\times 1.5 = 9\\)。", isFinal: true }
+                        ]
+                    }
+                ]
+            },
+            // 4. 反函數 (線性)
+            {
+                type: "inv",
+                title: "4. 反函數（線性函數）",
+                equation: "y = 2x + 4",
+                steps: [
+                    {
+                        prompt: "第一步：將原函數視為方程，目標是解出 x。先將常數項移項。",
+                        options: [
+                            { tex: "2x = y - 4", correct: true, feedback: "正確，將 4 移到左邊（或兩邊減 4）。" },
+                            { tex: "2x = y + 4", correct: false, msg: "移項要變號喔，+4 移過去變成 -4。" }
+                        ]
+                    },
+                    {
+                        prompt: "第二步：將 x 的係數化為 1（解出 x）。",
+                        options: [
+                            { tex: "x = 2y - 8", correct: false, msg: "是除以 2，不是乘以 2。" },
+                            { tex: "x = \\frac{1}{2}y - 2", correct: true, feedback: "很好！這就是 x 用 y 表示的式子。" }
+                        ]
+                    },
+                    {
+                        prompt: "第三步：這一步是關鍵！將 x 改寫為 y，將 y 改寫為 x（互換變數）。",
+                        options: [
+                            { tex: "y = \\frac{1}{2}x - 2", correct: true, feedback: "正確！這就是反函數的解析式。" },
+                            { tex: "y = 2x + 4", correct: false, msg: "這是原函數，你需要交換 x 和 y。" }
+                        ]
+                    },
+                    {
+                        prompt: "最後一步：寫出定義域與值域。",
+                        options: [
+                            { tex: "\\text{定}: x \\in \\mathbb{R}, \\text{值}: y \\in \\mathbb{R}", correct: true, feedback: "完美！一次函數的定義域與值域皆為實數。", isFinal: true },
+                            { tex: "\\text{定}: x > 0, \\text{值}: y > 0", correct: false, msg: "直線沒有範圍限制。" }
+                        ]
+                    }
+                ]
+            },
+            // 5. 反函數 (根式)
+            {
+                type: "inv",
+                title: "5. 反函數（根式函數）",
+                equation: "y = \\sqrt{2x - 1} - 3",
+                originalDomain: "x \\in [\\frac{1}{2}, +\\infty)",
+                steps: [
+                    {
+                        prompt: "第一步：在運算前，先確認原函數的值域（這將是反函數的定義域）。",
+                        options: [
+                            { tex: "y \\in \\mathbb{R}", correct: false, msg: "根號的結果非負，所以 y 有最小值。" },
+                            { tex: "y \\in [-3, +\\infty)", correct: true, feedback: "正確！因為 \\(\\sqrt{2x-1} \\geq 0\\)，所以 \\(y \\geq -3\\)。" }
+                        ]
+                    },
+                    {
+                        prompt: "第二步：開始解 x。先移項，讓根號單獨一邊。",
+                        options: [
+                            { tex: "y + 3 = \\sqrt{2x - 1}", correct: true, feedback: "很好，現在準備去根號。" },
+                            { tex: "(y-3)^2 = 2x - 1", correct: false, msg: "先移項再平方，注意符號是 y+3。" }
+                        ]
+                    },
+                    {
+                        prompt: "第三步：兩邊平方，並解出 x。",
+                        options: [
+                            { tex: "(y+3)^2 = 2x - 1 \\implies 2x = (y+3)^2 + 1", correct: true, feedback: "運算正確！" },
+                            { tex: "y^2 + 9 = 2x - 1", correct: false, msg: "\\((y+3)^2\\) 不等於 \\(y^2+9\\)，中間還有項。" }
+                        ]
+                    },
+                    {
+                        prompt: "第四步：整理得到 x = ?",
+                        options: [
+                            { tex: "x = \\frac{1}{2}(y+3)^2 + \\frac{1}{2}", correct: true, feedback: "正確解出 x 了！" },
+                            { tex: "x = (y+3)^2 + 1", correct: false, msg: "記得除以係數 2。" }
+                        ]
+                    },
+                    {
+                        prompt: "第五步：將 x 改寫為 y，y 改寫為 x（互換變數）。",
+                        options: [
+                            { tex: "y = \\frac{1}{2}(x+3)^2 + \\frac{1}{2}", correct: true, feedback: "這就是反函數解析式！" },
+                            { tex: "x = \\frac{1}{2}(y+3)^2 + \\frac{1}{2}", correct: false, msg: "還沒交換變數喔。" }
+                        ]
+                    },
+                    {
+                        prompt: "最後一步：寫出定義域與值域。注意反函數的定義域來自原函數的...？",
+                        options: [
+                            { tex: "\\text{定}: x \\in \\mathbb{R}", correct: false, msg: "反函數的定義域 = 原函數的值域。" },
+                            { tex: "\\text{定}: x \\in [-3, +\\infty), \\text{值}: y \\in [\\frac{1}{2}, +\\infty)", correct: true, feedback: "正確！原函數的 Range 變成反函數的 Domain。", isFinal: true }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        let currentLevel = 0;
+        let currentStep = 0;
+
+        // 當 MathJax 準備好時，會呼叫此函數
+        function initApp() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('menu').style.display = 'flex';
+            document.getElementById('game-content').style.display = 'block';
+            loadLevel(0);
+        }
+
+        function loadLevel(levelIndex) {
+            currentLevel = levelIndex;
+            currentStep = 0;
+            const levelData = levels[currentLevel];
+            
+            // UI Update
+            document.querySelectorAll('.level-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx === levelIndex);
+            });
+            
+            const promptTitle = document.getElementById('prompt-text');
+            const successMsg = document.getElementById('success-msg');
+            if(levelData.type === 'inv') {
+                promptTitle.classList.add('inv-mode');
+                successMsg.classList.add('inv');
+            } else {
+                promptTitle.classList.remove('inv-mode');
+                successMsg.classList.remove('inv');
+            }
+
+            document.getElementById('p-title').innerText = levelData.title;
+            document.getElementById('p-eq').innerText = `$$ ${levelData.equation} $$`;
+            document.getElementById('p-domain').innerHTML = levelData.originalDomain ? `(原定義域: $$${levelData.originalDomain}$$)` : "";
+            
+            document.getElementById('solution-wall').innerHTML = '';
+            document.getElementById('success-msg').style.display = 'none';
+            document.getElementById('interaction-area').style.display = 'block';
+
+            renderStep();
+            
+            // 確保 MathJax 存在才渲染
+            if (typeof MathJax !== 'undefined') {
+                MathJax.typesetPromise();
+            }
+        }
+
+        function renderStep() {
+            const levelData = levels[currentLevel];
+            if (currentStep >= levelData.steps.length) {
+                document.getElementById('interaction-area').style.display = 'none';
+                document.getElementById('success-msg').style.display = 'block';
+                return;
+            }
+
+            const stepData = levelData.steps[currentStep];
+            document.getElementById('prompt-text').innerText = stepData.prompt;
+            
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+
+            const shuffledOptions = [...stepData.options].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach(opt => {
+                const card = document.createElement('div');
+                card.className = 'option-card';
+                card.innerHTML = `$$ ${opt.tex} $$`;
+                card.onclick = () => checkAnswer(card, opt);
+                optionsGrid.appendChild(card);
+            });
+
+            if (typeof MathJax !== 'undefined') {
+                MathJax.typesetPromise([document.getElementById('interaction-area')]);
+            }
+        }
+
+        function checkAnswer(element, optionData) {
+            if (optionData.correct) {
+                const wall = document.getElementById('solution-wall');
+                const stepBlock = document.createElement('div');
+                const isFinal = optionData.isFinal;
+                const typeClass = levels[currentLevel].type === 'log' ? 'log-type' : '';
+                
+                stepBlock.className = isFinal ? `step-block final ${typeClass}` : 'step-block';
+                const icon = isFinal ? '🏁' : '🧩';
+                
+                let contentHTML = `<div class="step-content"><span class="step-icon">${icon}</span> <span>$$ ${optionData.tex} $$</span></div>`;
+                if(optionData.feedback) {
+                    contentHTML += `<div class="step-note">${optionData.feedback}</div>`;
+                }
+
+                stepBlock.innerHTML = contentHTML;
+                wall.appendChild(stepBlock);
+                
+                if (typeof MathJax !== 'undefined') {
+                    MathJax.typesetPromise([stepBlock]);
+                }
+                
+                wall.scrollTop = wall.scrollHeight;
+                currentStep++;
+                renderStep();
+            } else {
+                element.classList.add('wrong');
+                const originalContent = element.innerHTML;
+                element.innerHTML = `<span style="color:var(--wrong); font-size:0.9em; font-weight:bold;">${optionData.msg}</span>`;
+                setTimeout(() => {
+                    element.innerHTML = originalContent;
+                    element.classList.remove('wrong');
+                    if (typeof MathJax !== 'undefined') {
+                        MathJax.typesetPromise([element]);
+                    }
+                }, 1800);
+            }
+        }
+    </script>
+</body>
+</html>
